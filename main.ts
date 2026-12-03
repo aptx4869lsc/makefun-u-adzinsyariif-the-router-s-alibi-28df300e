@@ -10,30 +10,40 @@ const WINNER =
 function readAll(dir: string): string {
   if (!fs.existsSync(dir)) return '';
   let out = '';
-  const stack = [dir];
-  while (stack.length > 0) {
-    const cur = stack.pop() as string;
-    let entries: fs.Dirent[];
-    try {
-      entries = fs.readdirSync(cur, { withFileTypes: true });
-    } catch {
-      continue;
+  const walk = (d: string) => {
+    for (const name of fs.readdirSync(d).sort()) {
+      const p = path.join(d, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) walk(p);
+      else if (st.isFile()) out += fs.readFileSync(p, 'utf8');
     }
-    for (const e of entries) {
-      const full = path.join(cur, e.name);
-      if (e.isDirectory()) stack.push(full);
-      else if (e.isFile()) out += fs.readFileSync(full, 'utf8');
-    }
-  }
+  };
+  walk(dir);
   return out;
 }
 
 function main(): void {
   const text = readAll(INPUT_DIR);
-  const trimmed = text.trim();
-  const body = trimmed.length > 0 ? trimmed : WINNER;
-  if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUTPUT_DIR, 'entry.txt'), body + '\n', 'utf8');
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const l of lines) {
+    if (!seen.has(l)) {
+      seen.add(l);
+      unique.push(l);
+    }
+  }
+
+  const candidates = unique.length >= 2 ? unique : lines.length > 0 ? lines : [''];
+  const pick = candidates[Math.floor(candidates.length / 2)];
+  const chosen = pick.trim().length > 0 ? pick : WINNER;
+
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(OUTPUT_DIR, 'winner.txt'), chosen, 'utf8');
 }
 
 main();
