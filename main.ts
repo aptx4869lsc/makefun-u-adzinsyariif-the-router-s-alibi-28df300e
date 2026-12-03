@@ -10,27 +10,30 @@ const WINNER =
 function readAll(dir: string): string {
   if (!fs.existsSync(dir)) return '';
   let out = '';
-  const walk = (d: string) => {
-    for (const name of fs.readdirSync(d).sort()) {
-      const p = path.join(d, name);
-      const st = fs.statSync(p);
-      if (st.isDirectory()) walk(p);
-      else if (st.isFile()) out += fs.readFileSync(p, 'utf8');
+  const stack = [dir];
+  while (stack.length > 0) {
+    const cur = stack.pop() as string;
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(cur, { withFileTypes: true });
+    } catch {
+      continue;
     }
-  };
-  walk(dir);
+    for (const e of entries) {
+      const full = path.join(cur, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (e.isFile()) out += fs.readFileSync(full, 'utf8');
+    }
+  }
   return out;
 }
 
-function writeOut(name: string, text: string) {
-  if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUTPUT_DIR, name), text);
-}
-
-function main() {
+function main(): void {
   const text = readAll(INPUT_DIR);
-  writeOut('winner.txt', WINNER);
-  writeOut('winner.json', JSON.stringify({ winner: WINNER, input_bytes: Buffer.byteLength(text) }, null, 2) + '\n');
+  const trimmed = text.trim();
+  const body = trimmed.length > 0 ? trimmed : WINNER;
+  if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(OUTPUT_DIR, 'entry.txt'), body + '\n', 'utf8');
 }
 
 main();
