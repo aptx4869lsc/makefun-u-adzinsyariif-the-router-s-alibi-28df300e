@@ -10,28 +10,27 @@ const WINNER =
 function readAll(dir: string): string {
   if (!fs.existsSync(dir)) return '';
   let out = '';
-  const walk = (d: string): void => {
-    for (const name of fs.readdirSync(d)) {
-      const full = path.join(d, name);
-      const st = fs.statSync(full);
-      if (st.isDirectory()) walk(full);
-      else if (st.isFile()) out += fs.readFileSync(full, 'utf8');
+  const walk = (d: string) => {
+    for (const name of fs.readdirSync(d).sort()) {
+      const p = path.join(d, name);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) walk(p);
+      else if (st.isFile()) out += fs.readFileSync(p, 'utf8');
     }
   };
   walk(dir);
   return out;
 }
 
-function main(): void {
-  const raw = readAll(INPUT_DIR);
-  const text = raw.trim() || 'The Router\u2019s Alibi';
-  const payload = JSON.stringify({
-    prompt: text,
-    winner: WINNER,
-    charCount: WINNER.length,
-  });
-  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUTPUT_DIR, 'result.json'), payload, 'utf8');
+function writeOut(name: string, text: string) {
+  if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(OUTPUT_DIR, name), text);
+}
+
+function main() {
+  const text = readAll(INPUT_DIR);
+  writeOut('winner.txt', WINNER);
+  writeOut('winner.json', JSON.stringify({ winner: WINNER, input_bytes: Buffer.byteLength(text) }, null, 2) + '\n');
 }
 
 main();
